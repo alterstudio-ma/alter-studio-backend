@@ -6,7 +6,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "alter-studio"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "0f32c2a5-39ac-4381-afad-3e9836f8a1a0"
 migrations_dir = "migrations"
 
 [vars]
