@@ -1,3 +1,5 @@
+import { ADMIN_HTML } from './admin';
+
 export interface Env {
   DB: D1Database;
   APP_ORIGIN?: string;
@@ -73,6 +75,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url); const path = url.pathname.replace(/\/$/, ''); const method = request.method;
   if (method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
   if (path === '/health') return json({ ok: true, service: 'alter-studio-api' });
+  if (path === '/admin' && method === 'GET') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   if (path === '/api/auth/login' && method === 'POST') { const input = await bodyOrError(request); if (!input?.email || !input?.password || input.email.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase() || !await verifyPassword(input.password, env.ADMIN_PASSWORD_HASH)) return json({ error: 'Invalid credentials' }, 401); const token = await signJwt({ sub: env.ADMIN_EMAIL, role: 'admin', exp: Math.floor(Date.now() / 1000) + 60 * 60 * 8 }, env.JWT_SECRET); return json({ token, expiresIn: 28800 }); }
   if (path === '/api/videos' && method === 'GET') return listVideos(request, env);
   if (!path.startsWith('/api/admin/')) return json({ error: 'Not found' }, 404);

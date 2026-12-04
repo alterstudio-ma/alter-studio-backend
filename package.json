@@ -11,7 +11,7 @@
     "hash-password": "node scripts/hash-password.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20260401.0",
+    "@cloudflare/workers-types": "^5.20261201.1",
     "typescript": "^5.8.3",
     "wrangler": "^4.20.0"
   }
