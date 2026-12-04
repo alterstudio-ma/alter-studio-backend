@@ -1,0 +1,22 @@
+name = "alter-studio-api"
+main = "src/index.ts"
+compatibility_date = "2026-04-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "alter-studio"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "alter-studio-media"
+
+[vars]
+APP_ORIGIN = "http://localhost:5173"
+UPLOAD_TTL_SECONDS = "600"
+MAX_UPLOAD_BYTES = "524288000"
+
+# Set these with `wrangler secret put`, never in this file:
+# JWT_SECRET, UPLOAD_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD_HASH
