@@ -6,6 +6,7 @@ Cloudflare Workers API for the portfolio: D1 stores video metadata, external vid
 
 - `POST /api/auth/login` — admin login; returns an 8-hour bearer token.
 - `GET /admin` — private admin dashboard for managing video records.
+- `GET /` — public ALTER STUDIO portfolio interface.
 - `GET /api/videos?q=&tag=&page=&limit=` — public published feed.
 - `GET /api/admin/videos` — authenticated CRUD listing, with `status=`.
 - `POST /api/admin/videos` — create metadata record.

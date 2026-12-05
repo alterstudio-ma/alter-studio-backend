@@ -1,4 +1,5 @@
 import { ADMIN_HTML } from './admin';
+import { SITE_HTML } from './site';
 
 export interface Env {
   DB: D1Database;
@@ -77,6 +78,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url); const path = url.pathname.replace(/\/$/, ''); const method = request.method;
   if (method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
   if (path === '/health') return json({ ok: true, service: 'alter-studio-api' });
+  if (path === '' && method === 'GET') return new Response(SITE_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   if (path === '/admin' && method === 'GET') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   if (path === '/api/auth/login' && method === 'POST') { const input = await bodyOrError(request); const passwordValid = env.ADMIN_PASSWORD ? safeEqual(String(input?.password || ''), env.ADMIN_PASSWORD) : env.ADMIN_PASSWORD_HASH ? await verifyPassword(String(input?.password || ''), env.ADMIN_PASSWORD_HASH) : false; if (!input?.email || !input?.password || !env.ADMIN_EMAIL || !env.JWT_SECRET || !safeEqual(String(input.email).toLowerCase(), env.ADMIN_EMAIL.toLowerCase()) || !passwordValid) return json({ error: 'Invalid credentials' }, 401); const token = await signJwt({ sub: env.ADMIN_EMAIL, role: 'admin', exp: Math.floor(Date.now() / 1000) + 60 * 60 * 8 }, env.JWT_SECRET); return json({ token, expiresIn: 28800 }); }
   if (path === '/api/videos' && method === 'GET') return listVideos(request, env);
