@@ -5,7 +5,8 @@ export interface Env {
   APP_ORIGIN?: string;
   JWT_SECRET: string;
   ADMIN_EMAIL: string;
-  ADMIN_PASSWORD_HASH: string;
+  ADMIN_PASSWORD_HASH?: string;
+  ADMIN_PASSWORD?: string;
 }
 
 type Video = {
@@ -51,6 +52,7 @@ async function verifyPassword(password: string, stored: string) {
   const expectedBytes = unb64(expected);
   return actual.length === expectedBytes.length && actual.every((byte, i) => byte === expectedBytes[i]);
 }
+function safeEqual(left: string, right: string) { const a = new TextEncoder().encode(left); const b = new TextEncoder().encode(right); let result = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) result |= (a[i % (a.length || 1)] || 0) ^ (b[i % (b.length || 1)] || 0); return result === 0; }
 function cors(env: Env) { return { 'access-control-allow-origin': env.APP_ORIGIN || '*', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS' }; }
 function rowToVideo(row: any): Video { return { id: row.id, title: row.title, slug: row.slug, description: row.description, status: row.status, videoUrl: row.video_url, thumbnailUrl: row.thumbnail_url, tags: JSON.parse(row.tags_json || '[]'), sortOrder: row.sort_order, durationSeconds: row.duration_seconds, width: row.width, height: row.height, publishedAt: row.published_at, createdAt: row.created_at, updatedAt: row.updated_at }; }
 function publicVideo(video: Video) { return video; }
@@ -76,7 +78,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(env) });
   if (path === '/health') return json({ ok: true, service: 'alter-studio-api' });
   if (path === '/admin' && method === 'GET') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
-  if (path === '/api/auth/login' && method === 'POST') { const input = await bodyOrError(request); if (!input?.email || !input?.password || input.email.toLowerCase() !== env.ADMIN_EMAIL.toLowerCase() || !await verifyPassword(input.password, env.ADMIN_PASSWORD_HASH)) return json({ error: 'Invalid credentials' }, 401); const token = await signJwt({ sub: env.ADMIN_EMAIL, role: 'admin', exp: Math.floor(Date.now() / 1000) + 60 * 60 * 8 }, env.JWT_SECRET); return json({ token, expiresIn: 28800 }); }
+  if (path === '/api/auth/login' && method === 'POST') { const input = await bodyOrError(request); const passwordValid = env.ADMIN_PASSWORD ? safeEqual(String(input?.password || ''), env.ADMIN_PASSWORD) : env.ADMIN_PASSWORD_HASH ? await verifyPassword(String(input?.password || ''), env.ADMIN_PASSWORD_HASH) : false; if (!input?.email || !input?.password || !env.ADMIN_EMAIL || !env.JWT_SECRET || !safeEqual(String(input.email).toLowerCase(), env.ADMIN_EMAIL.toLowerCase()) || !passwordValid) return json({ error: 'Invalid credentials' }, 401); const token = await signJwt({ sub: env.ADMIN_EMAIL, role: 'admin', exp: Math.floor(Date.now() / 1000) + 60 * 60 * 8 }, env.JWT_SECRET); return json({ token, expiresIn: 28800 }); }
   if (path === '/api/videos' && method === 'GET') return listVideos(request, env);
   if (!path.startsWith('/api/admin/')) return json({ error: 'Not found' }, 404);
   if (!await requireAdmin(request, env)) return json({ error: 'Authentication required' }, 401);

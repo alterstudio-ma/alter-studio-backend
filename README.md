@@ -23,6 +23,7 @@ Create videos with an external `videoUrl` and optional `thumbnailUrl`, for examp
 JWT_SECRET=generate-a-long-random-value
 ADMIN_EMAIL=you@example.com
 ADMIN_PASSWORD_HASH=pbkdf2_sha256$...
+# Or use ADMIN_PASSWORD as a Cloudflare secret for simpler manual setup.
 ```
 
 Generate the password hash with `npm run hash-password -- "your-password"`.
@@ -31,7 +32,7 @@ Generate the password hash with `npm run hash-password -- "your-password"`.
 
 ## Free-tier deployment
 
-Run `npx wrangler login`, then `npm run db:remote` and `npm run deploy`. Set production secrets with `npx wrangler secret put JWT_SECRET` (repeat for `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH`). Wrangler prints the resulting `https://alter-studio-api.<account>.workers.dev` URL. No R2 subscription, custom domain, or storage resource is required.
+Run `npx wrangler login`, then `npm run db:remote` and `npm run deploy`. Set production secrets with `npx wrangler secret put JWT_SECRET` (repeat for `ADMIN_EMAIL` and either `ADMIN_PASSWORD_HASH` or `ADMIN_PASSWORD`). Wrangler prints the resulting `https://alter-studio-api.<account>.workers.dev` URL. No R2 subscription, custom domain, or storage resource is required.
 
 ## Security notes
 
