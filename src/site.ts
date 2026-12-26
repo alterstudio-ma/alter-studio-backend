@@ -1,19 +1,18 @@
 export const SITE_HTML = String.raw`<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ALTER Studio</title>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;600;800&family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#17131f;--panel:#241e30;--ink:#f6f1ff;--soft:#a99fbd;--hot:#ffd23f}
+:root{color-scheme:dark;--bg:#070b1a;--panel:#151d3a;--ink:#eceffa;--soft:#a3adca;--hot:#c92240;--line:rgba(168,182,230,.16)}
 *{box-sizing:border-box;margin:0}
-body{height:100dvh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font-family:Alexandria,Tahoma,sans-serif;overflow:hidden}
+body{height:100dvh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font-family:"Mona Sans",Alexandria,Tahoma,sans-serif;overflow:hidden}
 h1{font-size:clamp(18px,5.2vw,30px);font-weight:800;text-align:center;line-height:1.5}
-.brand{color:var(--soft);font-size:13px}
 .tools{width:min(100%,430px);display:flex;flex-direction:column;gap:8px}
 input,button{font:inherit;color:inherit}
 input{width:100%;padding:10px 16px;border-radius:99px;border:1px solid transparent;background:var(--panel)}
 .tags{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .tags button{flex:none;border:0;border-radius:99px;background:var(--panel);padding:6px 14px;font-size:13px;cursor:pointer}
-.tags button[aria-pressed=true]{background:var(--hot);color:#17131f;font-weight:600}
-.phone{flex:1;min-height:0;aspect-ratio:9/16;max-width:100%;border:6px solid var(--panel);border-radius:34px;overflow:hidden;background:#000}
+.tags button[aria-pressed=true]{background:var(--hot);color:#fff;font-weight:600}
+.phone{flex:1;min-height:0;aspect-ratio:9/16;max-width:100%;border:1px solid var(--line);border-radius:28px;box-shadow:0 12px 40px rgba(2,4,12,.45);overflow:hidden;background:#000}
 #feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
 .slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .media,.media>*{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
@@ -23,11 +22,13 @@ input{width:100%;padding:10px 16px;border-radius:99px;border:1px solid transpare
 .info h2{font-size:16px}.info p{font-size:12px;color:#ddd;margin-top:4px}
 .sound{position:absolute;top:12px;left:12px;border:0;border-radius:99px;background:#000a;padding:8px 14px;font-size:12px;cursor:pointer}
 .msg{height:100%;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft)}
-a{color:var(--hot)}
+a{color:var(--ink)}
+nav{width:min(100%,430px);display:flex;align-items:center;justify-content:space-between;background:#0d1329;border-radius:99px;padding:6px 6px 6px 18px}
+nav a{text-decoration:none;font-weight:800;font-size:15px}nav a.cta{background:var(--ink);color:var(--bg);border-radius:99px;padding:9px 16px;font-weight:600;font-size:13px}
 :focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
 </style></head><body>
+<nav dir="ltr"><a href="https://alter-studio.netlify.app/">ALTER STUDIO</a><a class="cta" href="https://alter-studio.netlify.app/">Start a project</a></nav>
 <h1>سكرولي وتخيلو برودوي ديالك</h1>
-<div class="brand" dir="ltr">ALTER Studio</div>
 <div class="tools"><input id="search" type="search" placeholder="قلّب على المجال ديالك" aria-label="قلّب على المجال ديالك"><div class="tags" id="tags"></div></div>
 <main class="phone"><div id="feed"><div class="msg">كنحمّلو الفيديوهات…</div></div></main>
 <script src="https://player.vimeo.com/api/player.js"></script>
