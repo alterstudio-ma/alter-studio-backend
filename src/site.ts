@@ -1,11 +1,104 @@
-export const SITE_HTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ALTER STUDIO — Discover</title>
+export const SITE_HTML = String.raw`<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>ALTER Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;font-family:Inter,Arial,sans-serif;background:#101010;color:#f5f5f5}*{box-sizing:border-box}body{margin:0;background:#101010}button,input{font:inherit}header{height:64px;display:flex;align-items:center;gap:24px;padding:0 24px;background:#171717;border-bottom:1px solid #292929;position:sticky;top:0;z-index:4}.logo{font-size:18px;font-weight:900;letter-spacing:.15em;white-space:nowrap}.search{height:38px;max-width:520px;flex:1;background:#272727;border:1px solid #3b3b3b;border-radius:7px;color:#fff;padding:0 15px;outline:none}.header-link{margin-left:auto;color:#aaa;text-decoration:none;font-size:13px}.layout{display:grid;grid-template-columns:218px minmax(0,1fr);min-height:calc(100vh - 64px)}aside{border-right:1px solid #292929;padding:24px 14px;background:#141414;position:sticky;top:64px;height:calc(100vh - 64px)}aside h3{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.14em;margin:8px 10px 14px}.nav{display:block;width:100%;text-align:left;border:0;background:none;color:#aaa;padding:11px 10px;border-radius:7px;cursor:pointer}.nav:hover,.nav.active{background:#292929;color:#fff}.content{min-width:0;padding:22px 28px 30px}.toolbar{display:flex;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto 12px}.toolbar h1{font-size:22px;margin:0}.toolbar span{color:#777;font-size:12px}.grid{height:calc(100vh - 128px);max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:14px;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;scrollbar-width:none}.grid::-webkit-scrollbar{display:none}.card{min-width:0;width:min(100%,420px);height:min(calc(100vh - 128px),747px);aspect-ratio:9/16;flex:0 0 min(calc(100vh - 128px),747px);scroll-snap-align:start;scroll-snap-stop:always}.media{position:relative;height:100%;aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:#000;border:1px solid #333;box-shadow:0 5px 20px #0007}.media iframe,.media img{width:100%;height:100%;display:block;border:0;object-fit:cover}.media iframe{pointer-events:none}.shade{position:absolute;inset:0;background:linear-gradient(transparent 52%,#000c 100%);pointer-events:none}.card-info{position:absolute;bottom:0;left:0;right:0;padding:18px;pointer-events:none}.card-info h2{font-size:19px;margin:0 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta{font-size:11px;color:#bbb}.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.tag{font-size:10px;color:#ddd;background:#0008;border-radius:4px;padding:4px 6px}.open{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;color:transparent;text-decoration:none}.card:hover .open{color:#fff;background:#0003}.player-controls{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:9px}.player-control{border:0;border-radius:50%;width:42px;height:42px;background:#000b;color:#fff;cursor:pointer;font-size:17px;display:grid;place-items:center}.player-control:hover{background:#000;transform:scale(1.06)}.rewind{font-size:12px;font-weight:700}.empty{height:100%;display:grid;place-items:center;text-align:center;color:#777}@media(max-width:760px){header{padding:0 14px}.logo{font-size:14px}.header-link{display:none}.layout{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid #292929;padding:8px 14px;display:flex;gap:7px;overflow:auto}aside h3{display:none}.nav{white-space:nowrap;width:auto}.content{padding:12px 9px}.toolbar{padding:0 7px;margin-bottom:8px}.toolbar h1{font-size:18px}.grid{height:calc(100vh - 110px);gap:9px}.card{width:min(100%,420px);height:calc(100vh - 110px);flex-basis:calc(100vh - 110px)}.card-info{padding:14px}.card-info h2{font-size:16px}}
-</style></head><body><header><div class="logo">ALTER STUDIO</div><input class="search" id="search" placeholder="Search projects and tags"><a class="header-link" href="/admin">Manage</a></header><div class="layout"><aside><h3>Discover</h3><button class="nav active" data-tag="">✦ All projects</button><div id="tagNav"></div></aside><main class="content"><div class="toolbar"><h1>Discover</h1><span id="count"></span></div><section id="grid" class="grid"><div class="empty">Loading projects…</div></section></main></div><script src="https://player.vimeo.com/api/player.js"></script><script>
-let videos=[],activeTag='';const $=id=>document.getElementById(id);const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-function embed(url){try{const u=new URL(url);if(u.hostname.includes('vimeo.com')){const parts=u.pathname.split('/').filter(Boolean);const id=parts.find(p=>/^\\d+$/.test(p));const hash=parts.find(p=>p!==id&&!/^\\d+$/.test(p));if(!id)return '';const params=new URLSearchParams({autoplay:'1',muted:'1',loop:'1',autopause:'0',controls:'0',title:'0',byline:'0',portrait:'0'});if(hash)params.set('h',hash);return 'https://player.vimeo.com/video/'+id+'?'+params.toString()}if(u.hostname.includes('youtube.com')){const id=u.searchParams.get('v');return id?'https://www.youtube.com/embed/'+encodeURIComponent(id)+'?autoplay=1&mute=1&loop=1&playlist='+encodeURIComponent(id):''}if(u.hostname==='youtu.be')return 'https://www.youtube.com/embed/'+u.pathname.slice(1)+'?autoplay=1&mute=1';return ''}catch{return ''}}
-function setupPlayers(){const root=$('grid');document.querySelectorAll('[data-vimeo-player]').forEach(frame=>{if(!window.Vimeo)return;const player=new Vimeo.Player(frame);const controls=document.querySelector('[data-controls-for="'+frame.dataset.vimeoPlayer+'"]');if(controls){const sound=controls.querySelector('[data-control="sound"]');const play=controls.querySelector('[data-control="play"]');const rewind=controls.querySelector('[data-control="rewind"]');sound.onclick=async e=>{e.preventDefault();e.stopPropagation();const muted=await player.getMuted();if(muted){await player.setMuted(false);await player.setVolume(1);sound.textContent='🔊'}else{await player.setMuted(true);sound.textContent='🔇'}};play.onclick=async e=>{e.preventDefault();e.stopPropagation();const paused=await player.getPaused();if(paused){await player.play();play.textContent='⏸'}else{await player.pause();play.textContent='▶'}};rewind.onclick=async e=>{e.preventDefault();e.stopPropagation();const time=await player.getCurrentTime();await player.setCurrentTime(Math.max(0,time-5))} }const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting&&entry.intersectionRatio>=.65){player.play().catch(()=>{});const p=document.querySelector('[data-controls-for="'+frame.dataset.vimeoPlayer+'"] [data-control="play"]');if(p)p.textContent='⏸'}else{player.pause().catch(()=>{});const p=document.querySelector('[data-controls-for="'+frame.dataset.vimeoPlayer+'"] [data-control="play"]');if(p)p.textContent='▶'}}),{root,threshold:[.65]});observer.observe(frame)})}
-function render(){const q=$('search').value.toLowerCase().trim();const list=videos.filter(v=>(!q||[v.title,v.description,...v.tags].join(' ').toLowerCase().includes(q))&&(!activeTag||v.tags.includes(activeTag)));$('count').textContent=list.length+' project'+(list.length===1?'':'s');$('grid').innerHTML=list.length?list.map(v=>{const frame=embed(v.videoUrl);const frameId='player-'+v.id;const media=frame?'<iframe data-vimeo-player="'+frameId+'" src="'+esc(frame)+'" title="'+esc(v.title)+'" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>':v.thumbnailUrl?'<img src="'+esc(v.thumbnailUrl)+'" alt="'+esc(v.title)+'" loading="lazy">':'<div style="height:100%;display:grid;place-items:center;color:#aaa;font-size:12px">VIDEO PROJECT</div>';const action=frame?'<div class="player-controls" data-controls-for="'+frameId+'"><button class="player-control" data-control="sound" aria-label="Toggle sound">🔇</button><button class="player-control" data-control="play" aria-label="Pause video">⏸</button><button class="player-control rewind" data-control="rewind" aria-label="Go back five seconds">↶5</button></div>':'<a class="open" href="'+esc(v.videoUrl)+'" target="_blank" rel="noreferrer">OPEN ↗</a>';return '<article class="card"><div class="media">'+media+action+'<div class="shade"></div><div class="card-info"><h2>'+esc(v.title)+'</h2><div class="meta">ALTER STUDIO</div><div class="tags">'+v.tags.slice(0,3).map(t=>'<span class="tag">#'+esc(t)+'</span>').join('')+'</div></div></div></article>'}).join(''):'<div class="empty">No projects found.</div>';setupPlayers()}
-function renderNav(){const tags=[...new Set(videos.flatMap(v=>v.tags))].slice(0,12);$('tagNav').innerHTML=tags.map(t=>'<button class="nav" data-tag="'+esc(t)+'"># '+esc(t)+'</button>').join('');document.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{activeTag=b.dataset.tag;document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.tag===activeTag));render()})}$('search').oninput=render;fetch('/api/videos?limit=50').then(r=>r.json()).then(d=>{videos=d.data||[];renderNav();render()}).catch(()=>{$('grid').innerHTML='<div class="empty">Unable to load projects.</div>'});
+:root{color-scheme:dark;--bg:#17131f;--panel:#241e30;--ink:#f6f1ff;--soft:#a99fbd;--hot:#ffd23f}
+*{box-sizing:border-box;margin:0}
+body{height:100dvh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px calc(10px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font-family:Alexandria,Tahoma,sans-serif;overflow:hidden}
+h1{font-size:clamp(18px,5.2vw,30px);font-weight:800;text-align:center;line-height:1.5}
+.brand{color:var(--soft);font-size:13px}
+.tools{width:min(100%,430px);display:flex;flex-direction:column;gap:8px}
+input,button{font:inherit;color:inherit}
+input{width:100%;padding:10px 16px;border-radius:99px;border:1px solid transparent;background:var(--panel)}
+.tags{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tags button{flex:none;border:0;border-radius:99px;background:var(--panel);padding:6px 14px;font-size:13px;cursor:pointer}
+.tags button[aria-pressed=true]{background:var(--hot);color:#17131f;font-weight:600}
+.phone{flex:1;min-height:0;aspect-ratio:9/16;max-width:100%;border:6px solid var(--panel);border-radius:34px;overflow:hidden;background:#000}
+#feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
+.media,.media>*{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.vimeo iframe{pointer-events:none}
+.tap{position:absolute;inset:0;background:none;border:0;cursor:pointer}
+.info{position:absolute;inset:auto 0 0;padding:40px 16px 16px;background:linear-gradient(transparent,#000c);pointer-events:none}
+.info h2{font-size:16px}.info p{font-size:12px;color:#ddd;margin-top:4px}
+.sound{position:absolute;top:12px;left:12px;border:0;border-radius:99px;background:#000a;padding:8px 14px;font-size:12px;cursor:pointer}
+.msg{height:100%;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft)}
+a{color:var(--hot)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
+</style></head><body>
+<h1>سكرولي وتخيلو برودوي ديالك</h1>
+<div class="brand" dir="ltr">ALTER Studio</div>
+<div class="tools"><input id="search" type="search" placeholder="قلّب على المجال ديالك" aria-label="قلّب على المجال ديالك"><div class="tags" id="tags"></div></div>
+<main class="phone"><div id="feed"><div class="msg">كنحمّلو الفيديوهات…</div></div></main>
+<script src="https://player.vimeo.com/api/player.js"></script>
+<script>
+const $=id=>document.getElementById(id), feed=$('feed');
+let videos=[], list=[], tag='', muted=true, live=null, watcher;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+function source(url){
+  try{
+    const u=new URL(url), parts=u.pathname.split('/').filter(Boolean);
+    if(u.hostname.endsWith('vimeo.com')){
+      const id=parts.find(p=>/^\d+$/.test(p)); if(!id)return null;
+      const hash=u.searchParams.get('h')||parts[parts.indexOf(id)+1];
+      return {type:'vimeo',src:'https://player.vimeo.com/video/'+id+'?autoplay=1&muted=1&loop=1&controls=0&playsinline=1'+(hash&&hash!=='video'?'&h='+encodeURIComponent(hash):'')};
+    }
+    const yt=u.hostname==='youtu.be'?parts[0]:u.hostname.endsWith('youtube.com')?(u.searchParams.get('v')||(parts[0]==='shorts'&&parts[1])):null;
+    if(yt)return {type:'youtube',src:'https://www.youtube.com/embed/'+encodeURIComponent(yt)+'?autoplay=1&mute=1&playsinline=1&loop=1&playlist='+encodeURIComponent(yt)};
+    if(/\.(mp4|webm)$/i.test(u.pathname))return {type:'file',src:u.href};
+  }catch(e){}
+  return null;
+}
+const poster=v=>v.thumbnailUrl?'<img src="'+esc(v.thumbnailUrl)+'" alt="">':'';
+
+function stop(){ if(!live)return; live.box.innerHTML=poster(live.video); live.slide.querySelectorAll('.tap,.sound').forEach(e=>e.remove()); live=null; }
+
+function start(slide){
+  if(live&&live.slide===slide)return;
+  stop();
+  const video=list[slide.dataset.i], box=slide.querySelector('.media'), s=source(video.videoUrl);
+  live={slide,box,video};
+  if(!s){ box.innerHTML='<div class="msg"><a target="_blank" rel="noreferrer" href="'+esc(video.videoUrl)+'">شوف الفيديو</a></div>'; return; }
+  if(s.type==='youtube'){ box.innerHTML='<iframe allow="autoplay" src="'+esc(s.src)+'" title="'+esc(video.title)+'"></iframe>'; return; }
+  let toggle, setMuted;
+  if(s.type==='file'){
+    box.innerHTML='<video src="'+esc(s.src)+'" loop playsinline muted></video>';
+    const el=box.firstChild;
+    setMuted=m=>{el.muted=m};
+    toggle=()=>el.paused?el.play():el.pause();
+    setMuted(muted); el.play().catch(()=>{el.muted=true;el.play()});
+  }else{
+    box.innerHTML='<div class="media vimeo"><iframe class="media" allow="autoplay" src="'+esc(s.src)+'" title="'+esc(video.title)+'"></iframe></div>';
+    const player=new Vimeo.Player(box.querySelector('iframe'));
+    setMuted=m=>player.setMuted(m).catch(()=>{});
+    toggle=async()=>(await player.getPaused())?player.play():player.pause();
+    player.ready().then(()=>setMuted(muted));
+  }
+  const tap=document.createElement('button'); tap.className='tap'; tap.setAttribute('aria-label','وقّف أو كمّل'); tap.onclick=toggle;
+  const sound=document.createElement('button'); sound.className='sound';
+  const label=()=>sound.textContent=muted?'شعل الصوت':'طفي الصوت';
+  sound.onclick=()=>{muted=!muted;setMuted(muted);label()};
+  label(); slide.append(tap,sound);
+}
+
+function render(){
+  const q=$('search').value.trim().toLowerCase();
+  list=videos.filter(v=>(!tag||v.tags.includes(tag))&&(!q||[v.title,v.description,...v.tags].join(' ').toLowerCase().includes(q)));
+  if(watcher)watcher.disconnect(); live=null;
+  feed.innerHTML=list.length?list.map((v,i)=>'<article class="slide" data-i="'+i+'"><div class="media">'+poster(v)+'</div><div class="info"><h2 dir="auto">'+esc(v.title)+'</h2><p dir="auto">'+esc(v.tags.map(t=>'#'+t).join(' '))+'</p></div></article>').join(''):'<div class="msg">ما لقينا حتى فيديو. جرّب مجال آخر.</div>';
+  feed.scrollTop=0;
+  watcher=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio>=.6)start(e.target)}),{root:feed,threshold:.6});
+  feed.querySelectorAll('.slide').forEach(s=>watcher.observe(s));
+}
+
+function chips(){
+  const all=['',...new Set(videos.flatMap(v=>v.tags))];
+  $('tags').innerHTML=all.map(t=>'<button aria-pressed="'+(t===tag)+'" data-t="'+esc(t)+'">'+esc(t||'الكل')+'</button>').join('');
+}
+$('tags').onclick=e=>{const b=e.target.closest('button'); if(!b)return; tag=b.dataset.t; chips(); render()};
+$('search').oninput=render;
+addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key]; if(d){e.preventDefault();feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'})}});
+
+fetch('/api/videos?limit=50').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{videos=d.data;chips();render()}).catch(()=>{feed.innerHTML='<div class="msg">ما قدرناش نحمّلو الفيديوهات. عاود حمّل الصفحة.</div>'});
 </script></body></html>`;
