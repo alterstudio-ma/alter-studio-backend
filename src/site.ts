@@ -26,11 +26,33 @@ a{color:var(--ink)}
 nav{width:min(100%,430px);display:flex;align-items:center;justify-content:space-between;background:#0d1329;border-radius:99px;padding:6px 6px 6px 18px}
 nav a{text-decoration:none;font-weight:800;font-size:15px}nav a.cta{background:var(--ink);color:var(--bg);border-radius:99px;padding:9px 16px;font-weight:600;font-size:13px}
 :focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
+
+#panel,.wa-top,.find{display:none}
+.find{flex:none;border:0;border-radius:99px;background:var(--panel);padding:6px 14px;cursor:pointer}
+@media(max-width:899px){
+ body{gap:8px;padding-top:8px}h1{font-size:clamp(16px,4.6vw,22px)}
+ nav a.cta{display:none}nav a.wa-top{display:block;background:var(--hot);color:#fff}
+ .row{width:min(100%,430px);display:flex;gap:6px}.row .tags{min-width:0}.find{display:block}
+ #search{display:none}.tools.open #search{display:block}
+}
+@media(min-width:900px){
+ body{direction:ltr;display:grid;grid-template-columns:auto minmax(0,460px);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"nav nav" "video quote" "video tools" "video panel";justify-content:center;align-content:stretch;column-gap:56px;row-gap:18px}
+ nav{grid-area:nav;width:100%;justify-self:center}
+ h1{grid-area:quote;font-size:clamp(30px,3.2vw,46px);text-align:right;margin-top:4vh}
+ .tools{grid-area:tools;width:100%}.tags{flex-wrap:wrap}
+ .phone{grid-area:video;height:100%;width:auto;flex:none}
+ .slide .info{display:none}
+ #panel{grid-area:panel;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;min-height:0}
+ #panel h2,#panel p{width:100%;text-align:right}#panel h2{font-size:22px}#panel p{color:var(--soft)}
+ .arrows{display:flex;gap:8px}.arrows button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+ .wa{align-self:flex-end;background:var(--hot);color:#fff;text-decoration:none;border-radius:99px;padding:15px 30px;font-weight:600}
+}
 </style></head><body>
-<nav dir="ltr"><a href="https://alter-studio.netlify.app/">ALTER STUDIO</a><a class="cta" href="https://alter-studio.netlify.app/">Start a project</a></nav>
-<h1>سكرولي وتخيلو برودوي ديالك</h1>
-<div class="tools"><input id="search" type="search" placeholder="قلّب على المجال ديالك" aria-label="قلّب على المجال ديالك"><div class="tags" id="tags"></div></div>
+<nav dir="ltr"><a href="https://alter-studio.netlify.app/">ALTER STUDIO</a><a class="cta" href="https://alter-studio.netlify.app/">Start a project</a><a class="cta wa-top" href="https://wa.me/212693530974?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%B4%D9%81%D8%AA%20%D8%A7%D9%84%D9%81%D9%8A%D8%AF%D9%8A%D9%88%D9%87%D8%A7%D8%AA%20%D8%AF%D9%8A%D8%A7%D9%84%D9%83%D9%85%20%D9%88%D8%A8%D8%BA%D9%8A%D8%AA%20%D9%86%D8%AE%D8%AF%D9%85%20%D9%85%D8%B9%D8%A7%D9%83%D9%85" target="_blank" rel="noreferrer">WhatsApp</a></nav>
+<h1 dir="rtl">سكرولي وتخيلو برودوي ديالك</h1>
+<div class="tools" dir="rtl"><input id="search" type="search" placeholder="قلّب على المجال ديالك" aria-label="قلّب على المجال ديالك"><div class="row"><button class="find" id="find" aria-label="قلّب">🔍</button><div class="tags" id="tags"></div></div></div>
 <main class="phone"><div id="feed"><div class="msg">كنحمّلو الفيديوهات…</div></div></main>
+<section id="panel"><h2 id="ptitle" dir="auto"></h2><p id="ptags" dir="auto"></p><div class="arrows"><button id="up" aria-label="الفيديو اللي قبل">▲</button><button id="down" aria-label="الفيديو اللي من بعد">▼</button></div><a class="wa" dir="rtl" target="_blank" rel="noreferrer" href="https://wa.me/212693530974?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%B4%D9%81%D8%AA%20%D8%A7%D9%84%D9%81%D9%8A%D8%AF%D9%8A%D9%88%D9%87%D8%A7%D8%AA%20%D8%AF%D9%8A%D8%A7%D9%84%D9%83%D9%85%20%D9%88%D8%A8%D8%BA%D9%8A%D8%AA%20%D9%86%D8%AE%D8%AF%D9%85%20%D9%85%D8%B9%D8%A7%D9%83%D9%85">صيفط لينا البرودوي ديالك</a></section>
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script>
 const $=id=>document.getElementById(id), feed=$('feed');
@@ -55,11 +77,12 @@ const poster=v=>v.thumbnailUrl?'<img src="'+esc(v.thumbnailUrl)+'" alt="">':'';
 
 function stop(){ if(!live)return; live.box.innerHTML=poster(live.video); live.slide.querySelectorAll('.tap,.sound').forEach(e=>e.remove()); live=null; }
 
+function show(v){ $('ptitle').textContent=v?v.title:''; $('ptags').textContent=v?v.tags.slice(0,3).map(t=>'#'+t).join(' '):''; }
 function start(slide){
   if(live&&live.slide===slide)return;
   stop();
   const video=list[slide.dataset.i], box=slide.querySelector('.media'), s=source(video.videoUrl);
-  live={slide,box,video};
+  live={slide,box,video}; show(video);
   if(!s){ box.innerHTML='<div class="msg"><a target="_blank" rel="noreferrer" href="'+esc(video.videoUrl)+'">شوف الفيديو</a></div>'; return; }
   if(s.type==='youtube'){ box.innerHTML='<iframe allow="autoplay" src="'+esc(s.src)+'" title="'+esc(video.title)+'"></iframe>'; return; }
   let toggle, setMuted;
@@ -87,18 +110,21 @@ function render(){
   const q=$('search').value.trim().toLowerCase();
   list=videos.filter(v=>(!tag||v.tags.includes(tag))&&(!q||[v.title,v.description,...v.tags].join(' ').toLowerCase().includes(q)));
   if(watcher)watcher.disconnect(); live=null;
-  feed.innerHTML=list.length?list.map((v,i)=>'<article class="slide" data-i="'+i+'"><div class="media">'+poster(v)+'</div><div class="info"><h2 dir="auto">'+esc(v.title)+'</h2><p dir="auto">'+esc(v.tags.map(t=>'#'+t).join(' '))+'</p></div></article>').join(''):'<div class="msg">ما لقينا حتى فيديو. جرّب مجال آخر.</div>';
-  feed.scrollTop=0;
+  feed.innerHTML=list.length?list.map((v,i)=>'<article class="slide" data-i="'+i+'"><div class="media">'+poster(v)+'</div><div class="info"><h2 dir="auto">'+esc(v.title)+'</h2><p dir="auto">'+esc(v.tags.slice(0,3).map(t=>'#'+t).join(' '))+'</p></div></article>').join(''):'<div class="msg">ما لقينا حتى فيديو. جرّب مجال آخر.</div>';
+  feed.scrollTop=0; show(list[0]);
   watcher=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio>=.6)start(e.target)}),{root:feed,threshold:.6});
   feed.querySelectorAll('.slide').forEach(s=>watcher.observe(s));
 }
 
 function chips(){
-  const all=['',...new Set(videos.flatMap(v=>v.tags))];
+  const all=['',...new Set(videos.flatMap(v=>v.tags.slice(0,3)))];
   $('tags').innerHTML=all.map(t=>'<button aria-pressed="'+(t===tag)+'" data-t="'+esc(t)+'">'+esc(t||'الكل')+'</button>').join('');
 }
 $('tags').onclick=e=>{const b=e.target.closest('button'); if(!b)return; tag=b.dataset.t; chips(); render()};
 $('search').oninput=render;
+const step=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'});
+$('up').onclick=()=>step(-1); $('down').onclick=()=>step(1);
+$('find').onclick=()=>{ if(document.querySelector('.tools').classList.toggle('open'))$('search').focus(); else{$('search').value='';render()} };
 addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key]; if(d){e.preventDefault();feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'})}});
 
 fetch('/api/videos?limit=50').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{videos=d.data;chips();render()}).catch(()=>{feed.innerHTML='<div class="msg">ما قدرناش نحمّلو الفيديوهات. عاود حمّل الصفحة.</div>'});
