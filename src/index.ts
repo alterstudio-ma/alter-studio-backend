@@ -80,6 +80,17 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/health') return json({ ok: true, service: 'alter-studio-api' });
   if (path === '' && method === 'GET') return new Response(SITE_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
   if (path === '/admin' && method === 'GET') return new Response(ADMIN_HTML, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  if (path === '/api/stats' || /^\/api\/videos\/[^/]+\/(view|like|unlike)$/.test(path)) {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS video_stats (video_id TEXT PRIMARY KEY, views INTEGER NOT NULL DEFAULT 0, likes INTEGER NOT NULL DEFAULT 0)').run();
+    if (path === '/api/stats' && method === 'GET') return json({ data: (await env.DB.prepare('SELECT video_id, views, likes FROM video_stats').all()).results });
+    if (method === 'POST') {
+      const [, , , id, action] = path.split('/');
+      await env.DB.prepare("INSERT OR IGNORE INTO video_stats (video_id) SELECT id FROM videos WHERE id = ? AND status = 'published'").bind(id).run();
+      const change = action === 'view' ? 'views = views + 1' : action === 'like' ? 'likes = likes + 1' : 'likes = MAX(likes - 1, 0)';
+      await env.DB.prepare('UPDATE video_stats SET ' + change + ' WHERE video_id = ?').bind(id).run();
+      return json({ ok: true });
+    }
+  }
   if (path === '/api/auth/login' && method === 'POST') {
     const ip = request.headers.get('cf-connecting-ip') || 'local', since = Date.now() - 15 * 60 * 1000;
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT, at INTEGER)').run();
@@ -90,6 +101,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (path === '/api/videos' && method === 'GET') return listVideos(request, env);
   if (!path.startsWith('/api/admin/')) return json({ error: 'Not found' }, 404);
   if (!await requireAdmin(request, env)) return json({ error: 'Authentication required' }, 401);
+  if (path === '/api/admin/tags') {
+    await env.DB.prepare('CREATE TABLE IF NOT EXISTS tag_options (name TEXT PRIMARY KEY)').run();
+    if (method === 'GET') { const rows = await env.DB.prepare('SELECT name FROM tag_options ORDER BY name').all<{ name: string }>(); return json({ data: rows.results.map(r => r.name) }); }
+    const input = await request.json().catch(() => ({})) as { name?: unknown };
+    const name = typeof input.name === 'string' ? input.name.trim().toLowerCase().slice(0, 40) : '';
+    if (!name) return json({ error: 'Tag name is required' }, 400);
+    if (method === 'POST') { await env.DB.prepare('INSERT OR IGNORE INTO tag_options (name) VALUES (?)').bind(name).run(); return json({ ok: true }); }
+    if (method === 'DELETE') { await env.DB.prepare('DELETE FROM tag_options WHERE name = ?').bind(name).run(); return json({ ok: true }); }
+  }
   if (path === '/api/admin/upload-signature' && method === 'POST') {
     const e = env as any;
     if (!e.CLOUDINARY_CLOUD_NAME || !e.CLOUDINARY_API_KEY || !e.CLOUDINARY_API_SECRET) return json({ error: 'Cloudinary secrets are missing' }, 500);

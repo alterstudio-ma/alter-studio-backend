@@ -20,7 +20,13 @@ input{width:100%;padding:10px 16px;border-radius:99px;border:1px solid transpare
 .tap{position:absolute;inset:0;background:none;border:0;cursor:pointer}
 .info{position:absolute;inset:auto 0 0;padding:40px 16px 16px;background:linear-gradient(transparent,#000c);pointer-events:none}
 .info h2{font-size:16px}.info p{font-size:12px;color:#ddd;margin-top:4px}
-.sound{position:absolute;top:12px;left:12px;border:0;border-radius:99px;background:#000a;padding:8px 14px;font-size:12px;cursor:pointer}
+.rail{position:absolute;right:8px;bottom:110px;display:flex;flex-direction:column;align-items:center;gap:14px;font-size:12px;text-shadow:0 1px 3px #000}
+.rail div,.rail button{display:flex;flex-direction:column;align-items:center;gap:3px}
+.rail button{border:0;background:none;cursor:pointer}
+.rail svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #000)}
+.rail [aria-pressed=true] svg{fill:var(--hot);stroke:var(--hot)}
+.phone.full{position:fixed;inset:0;z-index:20;width:100%;height:100%;max-width:none;aspect-ratio:auto;border:0;border-radius:0}
+.full .media>*{object-fit:contain}
 .msg{height:100%;display:grid;place-items:center;text-align:center;padding:24px;color:var(--soft)}
 a{color:var(--ink)}
 nav{width:min(100%,430px);display:flex;align-items:center;justify-content:space-between;background:#0d1329;border-radius:99px;padding:6px 6px 6px 18px}
@@ -39,7 +45,7 @@ nav a{text-decoration:none;font-weight:800;font-size:15px}nav a.cta{background:v
  body{direction:ltr;display:grid;grid-template-columns:auto minmax(0,460px);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"nav nav" "video quote" "video tools" "video panel";justify-content:center;align-content:stretch;column-gap:56px;row-gap:18px}
  nav{grid-area:nav;width:100%;justify-self:center}
  h1{grid-area:quote;font-size:clamp(30px,3.2vw,46px);text-align:right;margin-top:4vh}
- .tools{grid-area:tools;width:100%}.tags{flex-wrap:wrap}
+ .tools{grid-area:tools;width:100%}.tags{flex-wrap:wrap;max-height:92px;overflow-y:auto}
  .phone{grid-area:video;height:100%;width:auto;flex:none}
  .slide .info{display:none}
  #panel{grid-area:panel;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;min-height:0}
@@ -56,6 +62,28 @@ nav a{text-decoration:none;font-weight:800;font-size:15px}nav a.cta{background:v
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script>
 const $=id=>document.getElementById(id), feed=$('feed');
+const stats={}, viewed=new Set();
+let liked=new Set(); try{liked=new Set(JSON.parse(localStorage.getItem('alter_likes'))||[])}catch(e){}
+const ICON={eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',heart:'<path d="M12 20S3 14.5 3 8.8C3 6 5 4 7.6 4c1.9 0 3.5 1 4.4 2.6C12.9 5 14.500 4 16.4 4 19 4 21 6 21 8.800 21 14.500 12 20 12 20z"/>',off:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',on:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a5 5 0 010 6M20 6a9 9 0 010 12"/>',full:'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'};
+const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[n]+'</svg>';
+const short=n=>n<1000?String(n):(n/1000).toFixed(1).replace('.0','')+'K';
+const phone=()=>document.querySelector('.phone');
+function fullScreen(){
+  const p=phone(), on=!p.classList.contains('full'); p.classList.toggle('full',on);
+  if(on&&p.requestFullscreen)p.requestFullscreen().catch(()=>{});
+  if(!on&&document.fullscreenElement)document.exitFullscreen();
+}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)phone().classList.remove('full')});
+function rail(video){
+  const s=stats[video.id]||(stats[video.id]={views:0,likes:0}), el=document.createElement('div'); el.className='rail';
+  el.innerHTML='<div>'+icon('eye')+'<span></span></div><button aria-label="إعجاب">'+icon('heart')+'<span></span></button><button aria-label="ملء الشاشة">'+icon('full')+'</button>';
+  const [views,like,full]=el.children;
+  const paint=()=>{views.lastChild.textContent=short(s.views); like.lastChild.textContent=short(s.likes); like.setAttribute('aria-pressed',liked.has(video.id))};
+  like.onclick=()=>{const had=liked.has(video.id); had?liked.delete(video.id):liked.add(video.id); s.likes=Math.max(s.likes+(had?-1:1),0); paint(); try{localStorage.setItem('alter_likes',JSON.stringify([...liked]))}catch(e){} fetch('/api/videos/'+video.id+(had?'/unlike':'/like'),{method:'POST'})};
+  full.onclick=fullScreen; paint();
+  setTimeout(()=>{ if(!viewed.has(video.id)&&live&&live.video===video){viewed.add(video.id); s.views++; paint(); fetch('/api/videos/'+video.id+'/view',{method:'POST'})} },3000);
+  return el;
+}
 let videos=[], list=[], tag='', muted=true, live=null, watcher;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
@@ -75,14 +103,14 @@ function source(url){
 }
 const poster=v=>v.thumbnailUrl?'<img src="'+esc(v.thumbnailUrl)+'" alt="">':'';
 
-function stop(){ if(!live)return; live.box.innerHTML=poster(live.video); live.slide.querySelectorAll('.tap,.sound').forEach(e=>e.remove()); live=null; }
+function stop(){ if(!live)return; live.box.innerHTML=poster(live.video); live.slide.querySelectorAll('.tap,.rail').forEach(e=>e.remove()); live=null; }
 
 function show(v){ $('ptitle').textContent=v?v.title:''; $('ptags').textContent=v?v.tags.slice(0,3).map(t=>'#'+t).join(' '):''; }
 function start(slide){
   if(live&&live.slide===slide)return;
   stop();
   const video=list[slide.dataset.i], box=slide.querySelector('.media'), s=source(video.videoUrl);
-  live={slide,box,video}; show(video);
+  live={slide,box,video}; show(video); const bar=rail(video); slide.append(bar);
   if(!s){ box.innerHTML='<div class="msg"><a target="_blank" rel="noreferrer" href="'+esc(video.videoUrl)+'">شوف الفيديو</a></div>'; return; }
   if(s.type==='youtube'){ box.innerHTML='<iframe allow="autoplay" src="'+esc(s.src)+'" title="'+esc(video.title)+'"></iframe>'; return; }
   let toggle, setMuted;
@@ -100,10 +128,10 @@ function start(slide){
     player.ready().then(()=>setMuted(muted));
   }
   const tap=document.createElement('button'); tap.className='tap'; tap.setAttribute('aria-label','وقّف أو كمّل'); tap.onclick=toggle;
-  const sound=document.createElement('button'); sound.className='sound';
-  const label=()=>sound.textContent=muted?'شعل الصوت':'طفي الصوت';
+  const sound=document.createElement('button');
+  const label=()=>{sound.innerHTML=icon(muted?'off':'on'); sound.setAttribute('aria-label',muted?'شعل الصوت':'طفي الصوت')};
   sound.onclick=()=>{muted=!muted;setMuted(muted);label()};
-  label(); slide.append(tap,sound);
+  label(); slide.insertBefore(tap,bar); bar.insertBefore(sound,bar.lastChild);
 }
 
 function render(){
@@ -117,7 +145,7 @@ function render(){
 }
 
 function chips(){
-  const all=['',...new Set(videos.flatMap(v=>v.tags.slice(0,3)))];
+  const all=['',...new Set(videos.map(v=>v.tags[0]).filter(Boolean))];
   $('tags').innerHTML=all.map(t=>'<button aria-pressed="'+(t===tag)+'" data-t="'+esc(t)+'">'+esc(t||'الكل')+'</button>').join('');
 }
 $('tags').onclick=e=>{const b=e.target.closest('button'); if(!b)return; tag=b.dataset.t; chips(); render()};
@@ -125,7 +153,7 @@ $('search').oninput=render;
 const step=d=>feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'});
 $('up').onclick=()=>step(-1); $('down').onclick=()=>step(1);
 $('find').onclick=()=>{ if(document.querySelector('.tools').classList.toggle('open'))$('search').focus(); else{$('search').value='';render()} };
-addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key]; if(d){e.preventDefault();feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'})}});
+addEventListener('keydown',e=>{ if(e.key==='Escape'&&phone().classList.contains('full'))fullScreen();const d={ArrowDown:1,ArrowUp:-1}[e.key]; if(d){e.preventDefault();feed.scrollBy({top:d*feed.clientHeight,behavior:'smooth'})}});
 
-fetch('/api/videos?limit=50').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{videos=d.data;chips();render()}).catch(()=>{feed.innerHTML='<div class="msg">ما قدرناش نحمّلو الفيديوهات. عاود حمّل الصفحة.</div>'});
+fetch('/api/stats').then(r=>r.json()).catch(()=>({data:[]})).then(d=>(d.data||[]).forEach(x=>stats[x.video_id]={views:x.views,likes:x.likes})).then(()=>fetch('/api/videos?limit=50')).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{videos=d.data;chips();render()}).catch(()=>{feed.innerHTML='<div class="msg">ما قدرناش نحمّلو الفيديوهات. عاود حمّل الصفحة.</div>'});
 </script></body></html>`;

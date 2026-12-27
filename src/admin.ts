@@ -23,6 +23,7 @@ header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px
 #preview{width:150px;aspect-ratio:9/16;margin:auto;border-radius:14px;background:#000}
 #message{color:#a3adca;min-height:24px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}#videoForm{display:none;position:static}.editing #videoForm{display:grid}.editing .list{display:none}.row{flex-wrap:wrap}}
+summary{display:block;cursor:pointer;text-align:center}#tagSearch{margin:8px 0}#options{max-height:220px;overflow-y:auto}.opt{display:flex;align-items:center;gap:8px;padding:4px}.opt label{flex:1;display:flex;gap:8px;cursor:pointer}#videoForm .opt input{width:auto}
 </style></head><body><main>
 <form id="loginForm" hidden><h1>ALTER STUDIO</h1><input id="email" type="email" placeholder="Email" required autocomplete="username"><input id="password" type="password" placeholder="Password" required autocomplete="current-password"><button class="main">Log in</button></form>
 <div id="app" hidden>
@@ -38,15 +39,16 @@ header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px
 <input id="title" placeholder="Title" required>
 <input id="slug" placeholder="Slug (optional)">
 <textarea id="description" rows="3" placeholder="Description"></textarea>
-<div class="filters" id="niches"></div>
-<input id="tags" placeholder="Tags: niche first, comma separated">
+<div class="filters" id="chosen"></div>
+<details id="picker"><summary class="btn">Choose tags ▾</summary><input id="tagSearch" type="search" placeholder="Search or add a tag"><div id="options"></div></details>
+<input id="tags" type="hidden">
 <input id="thumbnailUrl" type="url" placeholder="Thumbnail URL (optional)">
 <select id="status"><option value="draft">Draft</option><option value="published">Published</option></select>
 <button class="main">Save</button><button type="button" id="cancel">Cancel</button></form>
 </div></div></main>
 <script>
 const $=id=>document.getElementById(id), FIELDS=['videoUrl','title','slug','description','tags','thumbnailUrl','status'];
-let token=localStorage.getItem('alter_admin_token'), videos=[], editing=null, filter='', dragged=null;
+let library=[], token=localStorage.getItem('alter_admin_token'), videos=[], editing=null, filter='', dragged=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const say=t=>$('message').textContent=t;
 function screen(){ $('loginForm').hidden=!!token; $('app').hidden=!token; if(token)load(); }
@@ -62,7 +64,7 @@ async function load(){
   try{
     let page=1, all=[], d;
     do{ d=await api('/api/admin/videos?limit=50&page='+page++); all=all.concat(d.data); }while(page<=d.pagination.pages);
-    videos=all; draw();
+    videos=all; library=(await api('/api/admin/tags')).data; draw(); picker();
   }catch(e){say(e.message)}
 }
 const thumb=v=>v.thumbnailUrl||(/res\.cloudinary\.com.*\/video\/upload\/.*\.mp4$/.test(v.videoUrl)?v.videoUrl.replace(/\.mp4$/,'.jpg'):'');
@@ -76,9 +78,9 @@ function preview(){
   p.hidden=!ok; if(ok){ if(p.getAttribute('src')!==u)p.src=u; }else p.removeAttribute('src');
 }
 function open(v){
-  editing=v&&v.id||null; $('videoForm').reset();
+  editing=v&&v.id||null; $('videoForm').reset(); $('tags').value=''; $('tagSearch').value=''; $('picker').open=false;
   if(v)FIELDS.forEach(f=>$(f).value=f==='tags'?v.tags.join(', '):v[f]||'');
-  $('formTitle').textContent=v?'Edit video':'Add video'; $('layout').classList.add('editing'); preview(); niches();
+  $('formTitle').textContent=v?'Edit video':'Add video'; $('layout').classList.add('editing'); preview(); picker();
 }
 function close(){ open(null); $('layout').classList.remove('editing'); }
 async function move(from,to){
@@ -107,18 +109,35 @@ $('videoForm').onsubmit=async e=>{
   if(!body.thumbnailUrl)body.thumbnailUrl=editing?'':null;
   try{ await api('/api/admin/videos'+(editing?'/'+editing:''),editing?'PATCH':'POST',body); close(); say('Video saved'); load(); }catch(err){say(err.message)}
 };
-function niches(){
-  const all=[...new Set(['beauty','fashion','food',...videos.map(v=>v.tags[0]).filter(Boolean)])];
-  $('niches').innerHTML=all.map(n=>'<button type="button">'+esc(n)+'</button>').join('');
+const chosen=()=>[...new Set($('tags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean))];
+const setTags=list=>{$('tags').value=list.join(', '); picker()};
+function picker(){
+  const sel=chosen(), q=$('tagSearch').value.trim().toLowerCase().replace(/,/g,'');
+  const all=[...new Set([...library,...videos.flatMap(v=>v.tags),...sel])].sort();
+  $('chosen').innerHTML=sel.map((t,i)=>'<button type="button" data-t="'+esc(t)+'" aria-pressed="'+(!i)+'">'+esc(t)+' ×</button>').join('')+(sel.length?'<small>The first tag is the niche.</small>':'');
+  $('options').innerHTML=(q&&!all.includes(q)?'<button type="button" data-new="'+esc(q)+'">+ Add “'+esc(q)+'”</button>':'')+all.filter(t=>t.includes(q)).map(t=>'<div class="opt"><label><input type="checkbox" value="'+esc(t)+'"'+(sel.includes(t)?' checked':'')+'>'+esc(t)+'</label><button type="button" data-del="'+esc(t)+'" aria-label="Remove tag">🗑</button></div>').join('');
 }
-$('niches').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const n=b.textContent; $('tags').value=[n,...$('tags').value.split(',').map(t=>t.trim()).filter(t=>t&&t.toLowerCase()!==n)].join(', ')};
+$('chosen').onclick=e=>{const b=e.target.closest('button'); if(b)setTags(chosen().filter(t=>t!==b.dataset.t))};
+$('options').onchange=e=>{const t=e.target.value; setTags(e.target.checked?[...chosen(),t]:chosen().filter(x=>x!==t))};
+$('options').onclick=async e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  try{
+    if(b.dataset.new){ const n=b.dataset.new; await api('/api/admin/tags','POST',{name:n}); library.push(n); $('tagSearch').value=''; return setTags([...chosen(),n]); }
+    const n=b.dataset.del, used=videos.filter(v=>v.tags.includes(n));
+    if(!confirm('Remove "'+n+'" everywhere? It is on '+used.length+' video(s).'))return;
+    for(const v of used){ const tags=v.tags.filter(t=>t!==n); await api('/api/admin/videos/'+v.id,'PATCH',{tags}); v.tags=tags; }
+    await api('/api/admin/tags','DELETE',{name:n}); library=library.filter(t=>t!==n); setTags(chosen().filter(t=>t!==n)); draw();
+  }catch(err){say(err.message)}
+};
+$('tagSearch').oninput=picker;
+$('tagSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault(); const b=$('options').querySelector('[data-new]'); if(b)b.click()}};
 function fillSeo(text){
   const found={}; let key=null;
   text.split('\n').forEach(line=>{
     const clean=line.replace(/[*#\x60]/g,'').trim(), m=clean.match(/^(?:\d+[.)]\s*|-\s*)?(title|slug|description|tags)\s*:\s*(.*)$/i);
     if(m){key=m[1].toLowerCase(); found[key]=m[2]}else if(key&&clean)found[key]=(found[key]+' '+clean).trim();
   });
-  Object.entries(found).forEach(([k,v])=>$(k).value=v);
+  Object.entries(found).forEach(([k,v])=>$(k).value=v); picker();
 }
 $('seo').oninput=e=>fillSeo(e.target.value);
 $('file').onchange=async e=>{
