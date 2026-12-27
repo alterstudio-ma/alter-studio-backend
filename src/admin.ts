@@ -1,28 +1,114 @@
-export const ADMIN_HTML = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ALTER STUDIO Admin</title>
-  <style>
-    :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#101010;color:#f5f5f5}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#2c2225,#101010 45%);min-height:100vh}main{max-width:980px;margin:auto;padding:42px 20px}h1{font-size:34px;letter-spacing:.08em;margin:0 0 8px}h2{margin-top:32px}p{color:#aaa}form,.card{background:#191919;border:1px solid #333;border-radius:14px;padding:20px;margin:18px 0}label{display:block;color:#aaa;font-size:13px;margin:12px 0 6px}input,textarea,select{width:100%;background:#0d0d0d;border:1px solid #444;color:#fff;border-radius:8px;padding:11px;font:inherit}textarea{min-height:90px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:11px 15px;background:#e84855;color:white;font-weight:700;cursor:pointer}button.secondary{background:#333}button.danger{background:#8d2933}.hidden{display:none}.muted{color:#888;font-size:13px}.video{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.video h3{margin:0 0 6px}.video a{color:#e6a5aa;overflow-wrap:anywhere}.video-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.status{display:inline-block;border-radius:999px;padding:3px 9px;background:#333;color:#bbb;font-size:12px}.published{background:#254f38;color:#9df0b5}@media(max-width:680px){.grid{grid-template-columns:1fr}.video{display:block}.video-actions{justify-content:flex-start;margin-top:14px}}
-  </style>
-</head>
-<body><main>
-  <h1>ALTER STUDIO</h1><p>Private portfolio content manager</p>
-  <section id="loginSection"><form id="loginForm"><h2>Admin login</h2><label>Email</label><input id="email" type="email" required autocomplete="username"><label>Password</label><input id="password" type="password" required autocomplete="current-password"><div class="actions"><button>Log in</button><span id="loginMessage" class="muted"></span></div></form></section>
-  <section id="appSection" class="hidden"><div class="actions"><button id="logout" class="secondary">Log out</button><span id="message" class="muted"></span></div>
-    <form id="videoForm"><h2>Add video</h2><div class="grid"><div><label>Title</label><input id="title" required></div><div><label>Slug (optional)</label><input id="slug"></div></div><label>Video URL</label><input id="videoUrl" type="url" placeholder="https://..." required><label>Thumbnail URL (optional)</label><input id="thumbnailUrl" type="url" placeholder="https://..."><label>Description</label><textarea id="description"></textarea><div class="grid"><div><label>Tags (comma separated)</label><input id="tags" placeholder="fashion, film, campaign"></div><div><label>Visibility</label><select id="status"><option value="draft">Draft</option><option value="published">Published</option></select></div></div><div class="actions"><button>Add video</button><span class="muted">Use an unlisted YouTube/Vimeo URL or another hosted video URL.</span></div></form>
-    <h2>Videos</h2><div id="videos"><p class="muted">Loading…</p></div>
-  </section>
-</main><script>
-const API='';let token=localStorage.getItem('alter_admin_token');
-const $=id=>document.getElementById(id);const setMessage=(text,error=false)=>{const el=$('message');el.textContent=text;el.style.color=error?'#ff9ea5':'#aaa'};
-function showApp(){ $('loginSection').classList.toggle('hidden',!!token);$('appSection').classList.toggle('hidden',!token);if(token)loadVideos() }
-async function api(path,options={}){options.headers={...(options.headers||{}),Authorization:'Bearer '+token,'Content-Type':'application/json'};const r=await fetch(path,options);const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error||'Request failed');return data}
-$('loginForm').onsubmit=async e=>{e.preventDefault();$('loginMessage').textContent='Logging in…';try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value,password:$('password').value})});const data=await r.json();if(!r.ok)throw Error(data.error||'Login failed');token=data.token;localStorage.setItem('alter_admin_token',token);$('password').value='';showApp()}catch(err){$('loginMessage').textContent=err.message;$('loginMessage').style.color='#ff9ea5'}};
-$('logout').onclick=()=>{token=null;localStorage.removeItem('alter_admin_token');showApp()};
-$('videoForm').onsubmit=async e=>{e.preventDefault();setMessage('Saving…');try{await api('/api/admin/videos',{method:'POST',body:JSON.stringify({title:$('title').value,slug:$('slug').value||undefined,videoUrl:$('videoUrl').value,thumbnailUrl:$('thumbnailUrl').value||null,description:$('description').value,tags:$('tags').value.split(',').map(x=>x.trim()).filter(Boolean),status:$('status').value})});e.target.reset();setMessage('Video saved');loadVideos()}catch(err){setMessage(err.message,true)}};
-async function loadVideos(){try{const r=await api('/api/admin/videos');$('videos').innerHTML=r.data.length?r.data.map(v=>'<div class="card video"><div><h3>'+escapeHtml(v.title)+' <span class="status '+(v.status==='published'?'published':'')+'">'+v.status+'</span></h3><a href="'+escapeAttr(v.videoUrl)+'" target="_blank" rel="noreferrer">'+escapeHtml(v.videoUrl)+'</a><p>'+escapeHtml(v.description||'')+'</p><span class="muted">'+v.tags.map(escapeHtml).join(', ')+'</span></div><div class="video-actions"><button class="secondary" onclick="toggleStatus(\\''+v.id+'\\',\\''+(v.status==='published'?'draft':'published')+'\\')">'+(v.status==='published'?'Unpublish':'Publish')+'</button><button class="danger" onclick="deleteVideo(\\''+v.id+'\\')">Delete</button></div></div>').join(''):'<p class="muted">No videos yet.</p>'}catch(err){setMessage(err.message,true)}}
-window.toggleStatus=async(id,status)=>{try{await api('/api/admin/videos/'+id,{method:'PATCH',body:JSON.stringify({status})});loadVideos()}catch(err){setMessage(err.message,true)}};window.deleteVideo=async id=>{if(!confirm('Delete this video?'))return;try{await api('/api/admin/videos/'+id,{method:'DELETE'});loadVideos()}catch(err){setMessage(err.message,true)}};
-function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]))}function escapeAttr(value){return escapeHtml(value)}showApp();
+export const ADMIN_HTML = String.raw`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ALTER STUDIO Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;margin:0}
+body{background:#070b1a;color:#eceffa;font:16px/1.5 "Mona Sans",sans-serif;padding:16px}
+main{max-width:1100px;margin:auto}[hidden]{display:none!important}
+input,textarea,select,button{font:inherit;color:inherit}
+input,textarea,select{width:100%;background:#0d1329;border:1px solid #2b3358;border-radius:12px;padding:10px 12px}
+button,.btn{background:#151d3a;border:0;border-radius:99px;padding:8px 16px;cursor:pointer;text-decoration:none;color:inherit}
+button.main{background:#c92240;color:#fff;font-weight:600}button:disabled{opacity:.35}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}header b{margin-right:auto;font-weight:800}
+#loginForm{max-width:340px;margin:12vh auto;display:grid;gap:10px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.filters input{flex:1;min-width:160px}
+[aria-pressed=true]{background:#eceffa;color:#070b1a}
+.row{display:flex;gap:10px;align-items:center;background:#0d1329;border-radius:16px;padding:8px;margin-bottom:8px}
+.row img,.row .ph{width:45px;height:80px;border-radius:8px;object-fit:cover;background:#151d3a;flex:none}
+.row div.t{flex:1;min-width:0}.t small{display:block;color:#a3adca;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row button{padding:5px 11px;font-size:14px}
+#videoForm{display:grid;gap:8px;background:#0d1329;border-radius:20px;padding:14px;position:sticky;top:10px}
+#videoForm input,#videoForm textarea,#videoForm select{background:#070b1a}
+#preview{width:150px;aspect-ratio:9/16;margin:auto;border-radius:14px;background:#000}
+#message{color:#a3adca;min-height:24px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}#videoForm{display:none;position:static}.editing #videoForm{display:grid}.editing .list{display:none}.row{flex-wrap:wrap}}
+</style></head><body><main>
+<form id="loginForm" hidden><h1>ALTER STUDIO</h1><input id="email" type="email" placeholder="Email" required autocomplete="username"><input id="password" type="password" placeholder="Password" required autocomplete="current-password"><button class="main">Log in</button></form>
+<div id="app" hidden>
+<header><b>ALTER STUDIO</b><a class="btn" href="/" target="_blank">View site</a><button class="main" id="add">+ Add</button><button id="logout">Log out</button></header>
+<p id="message" role="status"></p>
+<div class="layout" id="layout">
+<section class="list"><div class="filters"><input id="search" type="search" placeholder="Search"><button data-f="" aria-pressed="true">All</button><button data-f="published" aria-pressed="false">Published</button><button data-f="draft" aria-pressed="false">Draft</button></div><div id="videos"></div></section>
+<form id="videoForm"><h2 id="formTitle">Add video</h2>
+<video id="preview" controls muted playsinline hidden></video>
+<input id="videoUrl" type="url" placeholder="Video URL" required>
+<input id="title" placeholder="Title" required>
+<input id="slug" placeholder="Slug (optional)">
+<textarea id="description" rows="3" placeholder="Description"></textarea>
+<input id="tags" placeholder="Tags: niche first, comma separated">
+<input id="thumbnailUrl" type="url" placeholder="Thumbnail URL (optional)">
+<select id="status"><option value="draft">Draft</option><option value="published">Published</option></select>
+<button class="main">Save</button><button type="button" id="cancel">Cancel</button></form>
+</div></div></main>
+<script>
+const $=id=>document.getElementById(id), FIELDS=['videoUrl','title','slug','description','tags','thumbnailUrl','status'];
+let token=localStorage.getItem('alter_admin_token'), videos=[], editing=null, filter='', dragged=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const say=t=>$('message').textContent=t;
+function screen(){ $('loginForm').hidden=!!token; $('app').hidden=!token; if(token)load(); }
+function logout(){ token=null; localStorage.removeItem('alter_admin_token'); screen(); }
+async function api(path,method,body){
+  const r=await fetch(path,{method:method||'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:body&&JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401&&token)logout();
+  if(!r.ok)throw Error(d.error||'Request failed');
+  return d;
+}
+async function load(){
+  try{
+    let page=1, all=[], d;
+    do{ d=await api('/api/admin/videos?limit=50&page='+page++); all=all.concat(d.data); }while(page<=d.pagination.pages);
+    videos=all; draw();
+  }catch(e){say(e.message)}
+}
+const thumb=v=>v.thumbnailUrl||(/res\.cloudinary\.com.*\/video\/upload\/.*\.mp4$/.test(v.videoUrl)?v.videoUrl.replace(/\.mp4$/,'.jpg'):'');
+function draw(){
+  const q=$('search').value.trim().toLowerCase(), all=!q&&!filter;
+  const list=videos.filter(v=>(!filter||v.status===filter)&&[v.title,v.description,...v.tags].join(' ').toLowerCase().includes(q));
+  $('videos').innerHTML=list.map((v,i)=>'<div class="row" data-id="'+esc(v.id)+'" draggable="'+all+'">'+(thumb(v)?'<img src="'+esc(thumb(v))+'" alt="">':'<span class="ph"></span>')+'<div class="t"><b>'+esc(v.title)+'</b><small>'+(v.status==='published'?'● Published':'○ Draft')+' · '+esc(v.tags.slice(0,3).join(', '))+'</small></div>'+(all?'<button data-a="up" aria-label="Move up"'+(i?'':' disabled')+'>↑</button><button data-a="down" aria-label="Move down"'+(i<list.length-1?'':' disabled')+'>↓</button>':'')+'<button data-a="edit">Edit</button><button data-a="toggle">'+(v.status==='published'?'Unpublish':'Publish')+'</button><button data-a="delete">Delete</button></div>').join('')||'<p>No videos found.</p>';
+}
+function preview(){
+  const u=$('videoUrl').value, p=$('preview'), ok=/\.(mp4|webm)(\?.*)?$/i.test(u);
+  p.hidden=!ok; if(ok){ if(p.getAttribute('src')!==u)p.src=u; }else p.removeAttribute('src');
+}
+function open(v){
+  editing=v&&v.id||null; $('videoForm').reset();
+  if(v)FIELDS.forEach(f=>$(f).value=f==='tags'?v.tags.join(', '):v[f]||'');
+  $('formTitle').textContent=v?'Edit video':'Add video'; $('layout').classList.add('editing'); preview();
+}
+function close(){ open(null); $('layout').classList.remove('editing'); }
+async function move(from,to){
+  if(to<0||to>=videos.length||from===to)return;
+  videos.splice(to,0,videos.splice(from,1)[0]); draw();
+  try{ await api('/api/admin/videos/reorder','POST',{items:videos.map((v,i)=>({id:v.id,order:i}))}); say('Order saved'); }catch(e){say(e.message);load()}
+}
+const at=id=>videos.findIndex(v=>v.id===id);
+$('videos').onclick=async e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  const i=at(b.closest('.row').dataset.id), v=videos[i], a=b.dataset.a;
+  if(a==='edit')return open(v);
+  if(a==='up')return move(i,i-1);
+  if(a==='down')return move(i,i+1);
+  if(a==='delete'&&!confirm('Delete "'+v.title+'"?'))return;
+  try{ await api('/api/admin/videos/'+v.id,a==='delete'?'DELETE':'PATCH',a==='delete'?undefined:{status:v.status==='published'?'draft':'published'}); if(editing===v.id)close(); load(); }catch(err){say(err.message)}
+};
+$('videos').ondragstart=e=>{dragged=e.target.closest('.row').dataset.id; e.dataTransfer.setData('text/plain',dragged)};
+$('videos').ondragover=e=>e.preventDefault();
+$('videos').ondrop=e=>{e.preventDefault(); const r=e.target.closest('.row'); if(r&&dragged)move(at(dragged),at(r.dataset.id)); dragged=null};
+$('videoForm').onsubmit=async e=>{
+  e.preventDefault(); say('Saving…');
+  const body={}; FIELDS.forEach(f=>body[f]=$(f).value.trim());
+  body.tags=[...new Set(body.tags.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean))];
+  if(!body.slug)delete body.slug;
+  if(!body.thumbnailUrl)body.thumbnailUrl=editing?'':null;
+  try{ await api('/api/admin/videos'+(editing?'/'+editing:''),editing?'PATCH':'POST',body); close(); say('Video saved'); load(); }catch(err){say(err.message)}
+};
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+  try{ const d=await api('/api/auth/login','POST',{email:$('email').value,password:$('password').value}); token=d.token; localStorage.setItem('alter_admin_token',token); $('password').value=''; screen(); }catch(err){alert(err.message)}
+};
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f; document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b)); draw()});
+$('search').oninput=draw; $('videoUrl').oninput=preview; $('add').onclick=()=>open(null); $('cancel').onclick=close; $('logout').onclick=logout;
+screen();
 </script></body></html>`;
