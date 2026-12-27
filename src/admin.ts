@@ -31,11 +31,14 @@ header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px
 <div class="layout" id="layout">
 <section class="list"><div class="filters"><input id="search" type="search" placeholder="Search"><button data-f="" aria-pressed="true">All</button><button data-f="published" aria-pressed="false">Published</button><button data-f="draft" aria-pressed="false">Draft</button></div><div id="videos"></div></section>
 <form id="videoForm"><h2 id="formTitle">Add video</h2>
+<label>Upload video (max 100 MB)<input id="file" type="file" accept="video/*"></label>
 <video id="preview" controls muted playsinline hidden></video>
+<textarea id="seo" rows="2" placeholder="Paste SEO result here to fill the fields"></textarea>
 <input id="videoUrl" type="url" placeholder="Video URL" required>
 <input id="title" placeholder="Title" required>
 <input id="slug" placeholder="Slug (optional)">
 <textarea id="description" rows="3" placeholder="Description"></textarea>
+<div class="filters" id="niches"></div>
 <input id="tags" placeholder="Tags: niche first, comma separated">
 <input id="thumbnailUrl" type="url" placeholder="Thumbnail URL (optional)">
 <select id="status"><option value="draft">Draft</option><option value="published">Published</option></select>
@@ -75,7 +78,7 @@ function preview(){
 function open(v){
   editing=v&&v.id||null; $('videoForm').reset();
   if(v)FIELDS.forEach(f=>$(f).value=f==='tags'?v.tags.join(', '):v[f]||'');
-  $('formTitle').textContent=v?'Edit video':'Add video'; $('layout').classList.add('editing'); preview();
+  $('formTitle').textContent=v?'Edit video':'Add video'; $('layout').classList.add('editing'); preview(); niches();
 }
 function close(){ open(null); $('layout').classList.remove('editing'); }
 async function move(from,to){
@@ -103,6 +106,38 @@ $('videoForm').onsubmit=async e=>{
   if(!body.slug)delete body.slug;
   if(!body.thumbnailUrl)body.thumbnailUrl=editing?'':null;
   try{ await api('/api/admin/videos'+(editing?'/'+editing:''),editing?'PATCH':'POST',body); close(); say('Video saved'); load(); }catch(err){say(err.message)}
+};
+function niches(){
+  const all=[...new Set(['beauty','fashion','food',...videos.map(v=>v.tags[0]).filter(Boolean)])];
+  $('niches').innerHTML=all.map(n=>'<button type="button">'+esc(n)+'</button>').join('');
+}
+$('niches').onclick=e=>{const b=e.target.closest('button'); if(!b)return; const n=b.textContent; $('tags').value=[n,...$('tags').value.split(',').map(t=>t.trim()).filter(t=>t&&t.toLowerCase()!==n)].join(', ')};
+function fillSeo(text){
+  const found={}; let key=null;
+  text.split('\n').forEach(line=>{
+    const clean=line.replace(/[*#\x60]/g,'').trim(), m=clean.match(/^(?:\d+[.)]\s*|-\s*)?(title|slug|description|tags)\s*:\s*(.*)$/i);
+    if(m){key=m[1].toLowerCase(); found[key]=m[2]}else if(key&&clean)found[key]=(found[key]+' '+clean).trim();
+  });
+  Object.entries(found).forEach(([k,v])=>$(k).value=v);
+}
+$('seo').oninput=e=>fillSeo(e.target.value);
+$('file').onchange=async e=>{
+  const file=e.target.files[0]; if(!file)return;
+  if(file.size>100*1024*1024)return say('This video is over 100 MB. Export a smaller one.');
+  const save=$('videoForm').querySelector('.main'); save.disabled=true;
+  try{
+    const s=await api('/api/admin/upload-signature','POST');
+    const data=new FormData(); data.append('file',file); data.append('api_key',s.apiKey); data.append('timestamp',s.timestamp); data.append('signature',s.signature);
+    const url=await new Promise((done,fail)=>{
+      const x=new XMLHttpRequest(); x.open('POST','https://api.cloudinary.com/v1_1/'+s.cloud+'/video/upload');
+      x.upload.onprogress=p=>say('Uploading '+Math.round(p.loaded/p.total*100)+'%');
+      x.onload=()=>{let d={}; try{d=JSON.parse(x.responseText)}catch(err){} d.secure_url?done(d.secure_url):fail(Error(d.error&&d.error.message||'Upload failed'))};
+      x.onerror=()=>fail(Error('Upload failed. Check your connection.')); x.send(data);
+    });
+    const base=url.replace('/upload/','/upload/q_auto/').replace(/\.\w+$/,'');
+    $('videoUrl').value=base+'.mp4'; $('thumbnailUrl').value=base+'.jpg'; preview(); say('Uploaded. Add the details and press Save.');
+  }catch(err){say(err.message)}
+  save.disabled=false;
 };
 $('loginForm').onsubmit=async e=>{
   e.preventDefault();
