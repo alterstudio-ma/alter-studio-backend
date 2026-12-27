@@ -53,11 +53,26 @@ nav a{text-decoration:none;font-weight:800;font-size:15px}nav a.cta{background:v
  .arrows{display:flex;gap:8px}.arrows button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer}
  .wa{align-self:flex-end;background:var(--hot);color:#fff;text-decoration:none;border-radius:99px;padding:15px 30px;font-weight:600}
 }
+.fab{display:none}
+@media(max-width:899px){
+ body{gap:0}
+ nav,h1,.tools{flex:none;overflow:hidden;margin-bottom:8px;transition:max-height .35s ease,opacity .25s ease,transform .35s ease,margin .35s ease,padding .35s ease}
+ nav{max-height:70px}h1{max-height:90px;transition-delay:.03s}.tools{max-height:130px;transition-delay:.06s}
+ .phone{width:min(100%,calc((100dvh - 230px)*9/16));aspect-ratio:auto;transition:width .35s ease,border-radius .35s ease}
+ .immersive nav,.immersive h1,.immersive .tools{max-height:0;opacity:0;margin:0;padding-top:0;padding-bottom:0;transform:translateY(-24px);pointer-events:none;visibility:hidden}
+ .immersive .phone{width:100%;border-radius:18px}
+ .fab{display:grid;place-items:center;position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:var(--hot);z-index:15;transform:scale(0);visibility:hidden;transition:transform .25s ease,visibility .25s}
+ .fab svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.8}
+ .immersive .fab{transform:scale(1);visibility:visible}
+ .immersive .info{padding-left:84px}
+}
+@media(prefers-reduced-motion:reduce){nav,h1,.tools,.phone,.fab{transition:none!important}}
 </style></head><body>
 <nav dir="ltr"><a href="https://alter-studio.netlify.app/">ALTER STUDIO</a><a class="cta" href="https://alter-studio.netlify.app/">Start a project</a><a class="cta wa-top" href="https://wa.me/212693530974?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%B4%D9%81%D8%AA%20%D8%A7%D9%84%D9%81%D9%8A%D8%AF%D9%8A%D9%88%D9%87%D8%A7%D8%AA%20%D8%AF%D9%8A%D8%A7%D9%84%D9%83%D9%85%20%D9%88%D8%A8%D8%BA%D9%8A%D8%AA%20%D9%86%D8%AE%D8%AF%D9%85%20%D9%85%D8%B9%D8%A7%D9%83%D9%85" target="_blank" rel="noreferrer">WhatsApp</a></nav>
 <h1 dir="rtl">سكرولي وتخيلو برودوي ديالك</h1>
 <div class="tools" dir="rtl"><input id="search" type="search" placeholder="قلّب على المجال ديالك" aria-label="قلّب على المجال ديالك"><div class="row"><button class="find" id="find" aria-label="قلّب">🔍</button><div class="tags" id="tags"></div></div></div>
 <main class="phone"><div id="feed"><div class="msg">كنحمّلو الفيديوهات…</div></div></main>
+<a class="fab" id="fab" aria-label="WhatsApp" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 01-13.500 7.800L3 21l1.300-4.300A9 9 0 1121 12z"/></svg></a>
 <section id="panel"><h2 id="ptitle" dir="auto"></h2><p id="ptags" dir="auto"></p><div class="arrows"><button id="up" aria-label="الفيديو اللي قبل">▲</button><button id="down" aria-label="الفيديو اللي من بعد">▼</button></div><a class="wa" dir="rtl" target="_blank" rel="noreferrer" href="https://wa.me/212693530974?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%B4%D9%81%D8%AA%20%D8%A7%D9%84%D9%81%D9%8A%D8%AF%D9%8A%D9%88%D9%87%D8%A7%D8%AA%20%D8%AF%D9%8A%D8%A7%D9%84%D9%83%D9%85%20%D9%88%D8%A8%D8%BA%D9%8A%D8%AA%20%D9%86%D8%AE%D8%AF%D9%85%20%D9%85%D8%B9%D8%A7%D9%83%D9%85">صيفط لينا البرودوي ديالك</a></section>
 <script src="https://player.vimeo.com/api/player.js"></script>
 <script>
@@ -134,7 +149,20 @@ function start(slide){
   label(); slide.insertBefore(tap,bar); bar.insertBefore(sound,bar.lastChild);
 }
 
+$('fab').href=document.querySelector('.wa').href;
+let current=0, settle;
+function curtain(on){
+  if(document.body.classList.contains('immersive')===on||innerWidth>=900||phone().classList.contains('full'))return;
+  const i=current, until=performance.now()+450;
+  document.body.classList.toggle('immersive',on); feed.style.scrollSnapType='none';
+  (function pin(){ feed.scrollTop=i*feed.clientHeight; if(performance.now()<until)requestAnimationFrame(pin); else feed.style.scrollSnapType=''; })();
+}
+feed.addEventListener('scroll',()=>{ clearTimeout(settle); settle=setTimeout(()=>{
+  const i=Math.round(feed.scrollTop/feed.clientHeight); if(i===current)return;
+  const down=i>current; current=i; curtain(down&&i>0);
+},120)},{passive:true});
 function render(){
+  current=0; document.body.classList.remove('immersive');
   const q=$('search').value.trim().toLowerCase();
   list=videos.filter(v=>(!tag||v.tags.includes(tag))&&(!q||[v.title,v.description,...v.tags].join(' ').toLowerCase().includes(q)));
   if(watcher)watcher.disconnect(); live=null;
